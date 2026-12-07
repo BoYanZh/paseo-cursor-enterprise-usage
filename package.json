@@ -1,0 +1,38 @@
+{
+  "name": "paseo-cursor-enterprise-usage",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Read Cursor individual usage as pinnable percentages and USD balances in Paseo.",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/BoYanZh/paseo-cursor-enterprise-usage.git"
+  },
+  "files": [
+    "paseo-plugin.json",
+    "OVERVIEW.md",
+    "OVERVIEW.zh-CN.md",
+    "index.server.ts",
+    "icon.svg",
+    "LICENSE",
+    "server/usage.ts",
+    "shared/input.ts"
+  ],
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "lint": "oxlint index.server.ts server/ shared/",
+    "format": "oxfmt index.server.ts server/ shared/ package.json paseo-plugin.json tsconfig.json README.md OVERVIEW.md OVERVIEW.zh-CN.md",
+    "format:check": "oxfmt --check index.server.ts server/ shared/ package.json paseo-plugin.json tsconfig.json README.md OVERVIEW.md OVERVIEW.zh-CN.md",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@getpaseo/plugin": "0.19.3",
+    "@types/node": "20.19.43",
+    "oxfmt": "0.46.0",
+    "oxlint": "1.61.0",
+    "typescript": "5.9.3",
+    "vitest": "4.1.7",
+    "zod": "4.6.7"
+  }
+}

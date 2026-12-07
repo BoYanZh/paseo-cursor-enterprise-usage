@@ -1,0 +1,13 @@
+{
+  "id": "paseo-cursor-enterprise-usage",
+  "name": "Cursor Enterprise usage",
+  "description": "Read Cursor individual usage as pinnable percentages and USD balances in Paseo.",
+  "translations": {
+    "zh-CN": {
+      "name": "Cursor 企业版用量",
+      "description": "在 Paseo 中以可固定的百分比和美元余额读取 Cursor 个人用量。"
+    }
+  },
+  "media": [],
+  "requirements": { "paseo": ">=0.19.3" }
+}
