@@ -3,37 +3,34 @@
 Adds a Cursor Enterprise usage source to Paseo. It reads the signed-in user's individual
 allowance and shows it as a percentage window plus a matching USD balance.
 
-The percentage window is a normal usage window, so you can pin it from the existing Usage
-section of Paseo's sidebar. The plugin does not pin anything for you, and it does not replace
-the built-in Cursor usage source; both cards can appear.
+You can pin the percentage from Paseo's existing Usage section. The plugin does not change
+your pin preferences or replace the built-in Cursor usage source; both cards can appear.
 
 ## What it reads
 
-Cursor Enterprise accounts do not return `planUsage` from the period usage endpoint. The
-plugin then calls Cursor's usage summary endpoint and reads `individualUsage.overall`, the
-personal allowance. Team on-demand spend is a different pool and is not reported as personal
-usage.
+Some Cursor Enterprise accounts omit `planUsage` from the period usage endpoint. After a
+successful response without it, the plugin reads `individualUsage.overall` from Cursor's
+usage summary endpoint. An enabled Enterprise personal allowance is required.
 
-- Percentage used, remaining, and the billing cycle reset time.
-- Used, remaining, and total dollars for the same personal allowance.
-- The reset time comes from Cursor's `billingCycleEnd`; no fixed cycle length is assumed.
+- Percentage used and remaining for the personal allowance.
+- Used, remaining, and total dollars for that same allowance.
+- The billing cycle reset time from Cursor; no fixed cycle length is assumed.
 
-Accounts on other Cursor plans keep the normal behavior: the plugin reports the percentage
-pools that the period endpoint returns.
+Other Cursor plans retain the official percentage pools or dollar-only report returned by
+the period endpoint. Team on-demand spend is never presented as personal quota.
 
 ## Setup
 
-Requirements:
+Use Paseo 0.19.3 or later for both the daemon and app, with an existing Cursor login on the
+daemon host. The plugin reads the same local login stores as the built-in Cursor source:
 
-- Paseo 0.19.3 or later, on the daemon host.
-- An existing Cursor login on that host. The plugin reads the same local credentials the
-  built-in Cursor source reads: the Cursor desktop `state.vscdb`, a `cursor-agent`
-  `auth.json` or macOS Keychain entry, or the `CURSOR_ACCESS_TOKEN` / `CURSOR_TOKEN`
-  environment variable.
+- Cursor desktop's `state.vscdb` on macOS, Windows, or Linux.
+- A platform-specific `cursor-agent` `auth.json`, or its macOS Keychain entry.
+- The daemon's `CURSOR_ACCESS_TOKEN` / `CURSOR_TOKEN` environment variables.
 
-There is no sign-in screen. The plugin does not refresh, write, or replace your login. When
-Cursor stores the token as encrypted `cursor-safe-storage:` data, the plugin skips it instead
-of reading the app-private key.
+SQLite discovery requires a Node runtime with `node:sqlite` support. There is no sign-in
+screen or credential refresh. Encrypted `cursor-safe-storage:` tokens are skipped; the
+plugin cannot decrypt them. A readable, valid local login is required to show usage.
 
 ## Install
 
@@ -43,7 +40,7 @@ Directly from Git:
 paseo plugin add git:BoYanZh/paseo-cursor-enterprise-usage
 ```
 
-Pin the reviewed revision for an initial install:
+Pin a specific revision for an initial install:
 
 ```bash
 paseo plugin add git:BoYanZh/paseo-cursor-enterprise-usage --ref <commit>
@@ -53,27 +50,41 @@ Version 0.1.0 is the first public revision. The plugin is not published on npm.
 
 ## Data access
 
-The plugin runs as a server plugin inside the Paseo daemon and has the same local file access
-as the daemon process. It reads Cursor credential stores only to obtain the access token. The
-token is sent only to two Cursor endpoints:
+This is trusted, unsandboxed server code. It runs in a daemon-managed subprocess with the
+daemon user's permissions, including access to files, processes, credentials, and network
+services. Install it only if you trust the code with your local Cursor login.
+
+The implementation reads existing Cursor credentials and makes usage requests to:
 
 - `POST https://api2.cursor.sh/aiserver.v1.DashboardService/GetCurrentPeriodUsage`
 - `GET https://cursor.com/api/usage-summary`
 
-The second request uses the dashboard session cookie derived from the token's user ID. The
-plugin does not query team data, does not contact other hosts, and does not store or transmit
-the token anywhere else.
+The second request uses a dashboard session cookie derived from the existing access token
+and its user ID. The summary may include team fields; the plugin ignores them and does not
+request a separate team endpoint. It does not write or refresh login stores, persist tokens,
+or send credentials to a plugin-operated service. Reports are returned to Paseo for display.
 
-Install only if you trust this code with your local Cursor login.
+## Development
+
+```bash
+npm ci --ignore-scripts
+npm run typecheck
+npm run lint
+npm run format:check
+npm run test -- server/usage-reported-pools.test.ts --bail=1
+```
+
+Tests use synthetic usage responses and credentials, not a live Cursor account.
 
 ## License and provenance
 
-Apache-2.0. The reader is derived from Paseo's built-in Cursor usage source at Paseo commit
-`a9a803be528e84971cfd31ea960f9bd9c1ee2c6d`:
+Apache-2.0. Derived from Paseo's built-in Cursor usage source at commit
+`a9a803be528e84971cfd31ea960f9bd9c1ee2c6d`. The original copyright and license are retained
+in [LICENSE](LICENSE).
 
 - Original copyright: Mohamed Boudra.
-- Modifications by BoYanZh: Enterprise individual allowance, percentage window, and account
-  identity from the token subject.
+- Modifications by BoYanZh: Enterprise individual allowance, percentage window, shared request
+  deadline, token-subject helper, and a separate plugin registration.
 
 The implementation is based on Paseo's source and Cursor's official endpoints. No Magpie code
 was copied.
